@@ -4,7 +4,8 @@ PyJWT
 flask_sqlalchemy
 psycopg2-binary
 requests
-urllib3<2.0
+urllib3<3.0
 Pillow
 boto3
 scikit-learn
+sqlalchemy>=2.1.10 # transitive dependency pinned by Aikido Autofix to remediate a vulnerability
