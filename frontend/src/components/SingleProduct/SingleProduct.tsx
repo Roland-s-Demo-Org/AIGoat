@@ -4,10 +4,20 @@ import cartNotification from './CartNotification';
 import { Product, addToCart } from '../../actions';
 import { useDispatch } from 'react-redux';
 import { SingleProductContext } from '../../contexts';
+import DOMPurify from 'dompurify';
 import './SingleProduct.less';
 
 const { Text } = Typography;
 const { Item } = Descriptions;
+
+function sanitizeHtml(html: string | null | undefined) {
+  return html
+    ? DOMPurify.sanitize(html, {
+        ALLOWED_TAGS: ['span', 'p'],
+        ALLOWED_ATTR: ['class'],
+      })
+    : '';
+}
 
 interface SingleProductProps {
   product: Product;
@@ -70,7 +80,7 @@ const SingleProduct: React.FC<SingleProductProps> = ({ product }) => {
               {on_sale && <Text style={{ marginLeft: 15 }}>${sale_price}</Text>}
             </Item>
             <Item key="desc" label="Description">
-              <p dangerouslySetInnerHTML={{ __html: description }} />
+              <p dangerouslySetInnerHTML={{ __html: sanitizeHtml(description) }} />
             </Item>
             <Item key="button" label="">
               <Button type="primary" onClick={addItemToCart}>
