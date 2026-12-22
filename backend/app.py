@@ -187,10 +187,15 @@ def find_similar_images(query_features, features, top_n=5):
 
 
 @app.route('/api/analyze-photo', methods=['OPTIONS', 'POST'])
-def product_lookup():
+def product_lookup_entry():
+    # CORS preflight carries no credentials; every real request must be authenticated.
     if request.method == 'OPTIONS':
         return '', 204
+    return product_lookup()
 
+
+@token_required
+def product_lookup(current_user):
     matched_products = []
     if request.method == 'POST':
         try:
@@ -220,19 +225,20 @@ def product_lookup():
         photo_path = os.path.join('/tmp', photo_filename)
         photo.save(photo_path)
 
+        with open(photo_path, 'rb') as img_file:
+            image_data = img_file.read()
+
+        try:
+            process_image(image_data)
+        except ValueError:
+            return jsonify({'error': 'Invalid image file'}), 400
+
         try:
             s3.upload_file(photo_path, bucket_name, photo_filename)
             app.logger.info(f"Uploaded {photo_filename} to S3 bucket {bucket_name}")
         except NoCredentialsError:
             app.logger.error("Credentials not available")
             return jsonify({'error': 'Credentials not available'}), 500
-
-        with open(photo_path, 'rb') as img_file:
-            image_data = img_file.read()
-            command_output = process_image(image_data)
-
-        if command_output:
-            return jsonify({'metadata_output': command_output}), 400
 
         features_file_key = 'image_features.pkl'  # S3 key for the features file
 
